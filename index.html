@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>CommandHub</title>
+<style>body{font:15px sans-serif;background:#111;color:#eee;max-width:600px;margin:auto;padding:16px}input,button{padding:8px;margin:3px;border-radius:6px;border:0}button{background:#9147ff;color:#fff}li{margin:4px}</style>
+<h3>Client ID</h3><input id="cid" size="36"><button onclick="run('clientId',cid.value)">حفظ</button>
+<h3>الحسابات</h3><button onclick="signIn()">المتابعة مع Twitch</button><p id="code"></p><ul id="accounts"></ul>
+<h3>القنوات</h3><input id="ch" placeholder="اسم القناة"><button onclick="run('addChannel',ch.value)">إضافة</button><ul id="channels"></ul>
+<h3>الأوامر</h3><input id="tr" placeholder="!hello"><input id="res" placeholder="أهلاً {user}"><button onclick="run('addCommand',{trigger:tr.value,response:res.value})">حفظ</button><ul id="commands"></ul>
+<script>
+async function run(a, d) { await hub(a, d); draw(); }
+async function signIn() {
+  try { code.textContent = 'وافق في المتصفح. إذا طلب رمزاً: ' + await hub('login'); }
+  catch { code.textContent = 'فشل، تأكد من Client ID والإنترنت'; }
+}
+function list(el, items, text, action, key) {
+  el.replaceChildren(...items.map(i => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = action === 'logout' ? 'تسجيل خروج' : 'حذف';
+    b.onclick = () => run(action, key(i));
+    li.append(text(i) + ' ', b);
+    return li;
+  }));
+}
+async function draw() {
+  const s = await hub('state');
+  if (document.activeElement !== cid) cid.value = s.clientId;
+  list(accounts, s.accounts, a => a.login + ' (' + a.status + ')', 'logout', a => a.login);
+  list(channels, s.channels, c => c, 'delChannel', c => c);
+  list(commands, s.commands, c => c.trigger + ' ← ' + c.response, 'delCommand', c => c.trigger);
+}
+draw(); setInterval(draw, 3000);
+</script></html>

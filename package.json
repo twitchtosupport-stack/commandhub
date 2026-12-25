@@ -1,0 +1,5 @@
+{"name":"commandhub","version":"1.0.0","description":"Twitch bot","author":"ln1i","main":"main.js",
+"scripts":{"dist":"electron-builder --win --publish never"},
+"dependencies":{"tmi.js":"1.8.5"},
+"devDependencies":{"electron":"33.2.1","electron-builder":"25.1.8"},
+"build":{"appId":"space.commandhub.app","productName":"CommandHub","files":["main.js","preload.js","index.html"],"win":{"target":["portable"]}}}
