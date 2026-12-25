@@ -23,7 +23,7 @@ async function connect(acc) {
   await disconnect(acc.login);
   status[acc.login] = 'جارٍ الاتصال';
   const t = await post('token', { client_id: db.clientId, grant_type: 'refresh_token', refresh_token: acc.refresh });
-  if (!t.ok) { status[acc.login] = 'سجّل الدخول من جديد'; return; }
+  if (!t.ok) { status[acc.login] = 'سجّل الدخول من جديد: ' + t.message; return; }
   acc.refresh = t.refresh_token; save();
   const c = new tmi.Client({
     identity: { username: acc.login, password: 'oauth:' + t.access_token },
@@ -48,11 +48,15 @@ async function connect(acc) {
   clients.set(acc.login, c);
   await c.connect();
 }
+const busy = new Set();
 function safeConnect(acc) {
-  connect(acc).catch(() => {
-    status[acc.login] = 'تعذر الاتصال';
+  if (busy.has(acc)) return;
+  busy.add(acc);
+  connect(acc).catch(async e => {
+    await disconnect(acc.login);
+    status[acc.login] = 'تعذر الاتصال: ' + (e.message || e);
     setTimeout(() => db.accounts.includes(acc) && safeConnect(acc), 30000);
-  });
+  }).finally(() => busy.delete(acc));
 }
 
 async function login() {
